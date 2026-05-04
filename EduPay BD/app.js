@@ -1,14 +1,3 @@
-/* ============================================================
-   EduPay - app.js
-   - Primary storage: localStorage (কাজ করে offline-এও)
-   - Secondary: Google Sheet sync (Sync button দিয়ে)
-   ============================================================
-   GOOGLE SHEET SETUP:
-   1. Sheet1 নাম = "Students"  | Headers: rowId | studentId | name | class | mobile | monthlyFee
-   2. Sheet2 নাম = "Payments"  | Headers: payId | studentRowId | studentId | month | year | amount | status | paidDate
-   3. Code.gs deploy করুন (Execute as: Me, Access: Anyone)
-   4. নিচে API_URL-এ আপনার Web App URL বসান
-   ============================================================ */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbwO2th9_06uYLRSzjGiZJe_rzSsMxNe4Idwkd_5N-cEbrL9NrPaDrTCZXUVslvYR19G4g/exec";
 
