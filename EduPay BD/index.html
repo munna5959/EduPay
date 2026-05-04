@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EduPay — Student Payment Management</title>
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body>
+
+<!-- ==================== LOGIN SCREEN ==================== -->
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <span class="logo-icon"><i class="fas fa-graduation-cap"></i></span>
+      <h1>EduPay</h1>
+    </div>
+    <p class="login-subtitle">Student Payment Management System</p>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="loginUser" placeholder="admin" />
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••" />
+    </div>
+    <div id="loginError" class="login-error hidden">Incorrect username or password.</div>
+    <button class="btn-primary full-width" onclick="doLogin()">
+      <i class="fas fa-sign-in-alt"></i> Sign In
+    </button>
+    <p class="login-hint">Default: admin / admin123</p>
+  </div>
+</div>
+
+<!-- ==================== MAIN APP ==================== -->
+<div id="mainApp" class="app hidden">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon"><i class="fas fa-graduation-cap"></i></span>
+      <span class="logo-text">EduPay</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" onclick="showPage('dashboard', this)">
+        <i class="fas fa-th-large"></i><span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('students', this)">
+        <i class="fas fa-users"></i><span>Students</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('payments', this)">
+        <i class="fas fa-credit-card"></i><span>Payments</span>
+      </a>
+      <a href="#" class="nav-item" onclick="showPage('history', this)">
+        <i class="fas fa-history"></i><span>History</span>
+      </a>
+    </nav>
+    <div class="sidebar-bottom">
+      <button class="btn-sync" onclick="syncToSheet()">
+        <i class="fas fa-cloud-upload-alt"></i><span>Sync to Sheet</span>
+      </button>
+      <button class="btn-logout" onclick="doLogout()">
+        <i class="fas fa-sign-out-alt"></i><span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+      <div class="topbar-right">
+        <div class="topbar-month">
+          <i class="fas fa-calendar-alt"></i>
+          <select id="globalMonth" onchange="refreshAll()">
+            <option value="January">January</option><option value="February">February</option>
+            <option value="March">March</option><option value="April">April</option>
+            <option value="May">May</option><option value="June">June</option>
+            <option value="July">July</option><option value="August">August</option>
+            <option value="September">September</option><option value="October">October</option>
+            <option value="November">November</option><option value="December">December</option>
+          </select>
+        </div>
+        <div class="sync-status" id="syncStatus" title="Sync status"></div>
+        <div class="admin-badge"><i class="fas fa-user-shield"></i> Admin</div>
+      </div>
+    </header>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <p id="loadingText">Loading...</p>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- ========== DASHBOARD PAGE ========== -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <h2>Dashboard</h2>
+          <p>Overview for <span id="dashMonth">—</span></p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Students</span>
+            <span class="stat-value" id="statTotal">0</span>
+          </div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Paid</span>
+            <span class="stat-value" id="statPaid">0</span>
+          </div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon"><i class="fas fa-exclamation-circle"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Unpaid / Due</span>
+            <span class="stat-value" id="statUnpaid">0</span>
+          </div>
+        </div>
+        <div class="stat-card amber">
+          <div class="stat-icon"><i class="fas fa-coins"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Collected</span>
+            <span class="stat-value" id="statCollected">৳0</span>
+          </div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+          <div class="stat-info">
+            <span class="stat-label">Total Due</span>
+            <span class="stat-value" id="statDue">৳0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Students by Class</div>
+      <div id="classDashboard" class="class-grid"></div>
+    </section>
+
+    <!-- ========== STUDENTS PAGE ========== -->
+    <section id="page-students" class="page">
+      <div class="page-header">
+        <h2>Students</h2>
+        <button class="btn-primary" onclick="openStudentModal()">
+          <i class="fas fa-plus"></i> Add Student
+        </button>
+      </div>
+      <div class="table-toolbar">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="studentSearch" placeholder="Search by name or ID..." oninput="filterStudents()" />
+        </div>
+        <select id="classFilter" onchange="filterStudents()">
+          <option value="">All Classes</option>
+        </select>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table" id="studentsTable">
+          <thead>
+            <tr>
+              <th>#</th><th>ID</th><th>Name</th><th>Class</th>
+              <th>Mobile</th><th>Monthly Fee</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="studentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== PAYMENTS PAGE ========== -->
+    <section id="page-payments" class="page">
+      <div class="page-header">
+        <div>
+          <h2>Payments</h2>
+          <p>Manage payments for <span id="payMonth">—</span></p>
+        </div>
+      </div>
+      <div class="table-toolbar">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="paySearch" placeholder="Search by name or ID..." oninput="filterPayments()" />
+        </div>
+        <select id="payClassFilter" onchange="filterPayments()">
+          <option value="">All Classes</option>
+        </select>
+        <select id="payStatusFilter" onchange="filterPayments()">
+          <option value="">All Status</option>
+          <option value="Paid">Paid</option>
+          <option value="Unpaid">Unpaid</option>
+        </select>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Class</th><th>Fee</th>
+              <th>Status</th><th>Paid Date</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== HISTORY PAGE ========== -->
+    <section id="page-history" class="page">
+      <div class="page-header">
+        <h2>Payment History</h2>
+      </div>
+      <div class="table-toolbar">
+        <div class="search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" id="histSearch" placeholder="Search student..." oninput="filterHistory()" />
+        </div>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ========== STUDENT MODAL ========== -->
+<div id="studentModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Add Student</h3>
+      <button class="modal-close" onclick="closeStudentModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Student ID <span class="req">*</span></label>
+          <input type="text" id="fId" placeholder="e.g. STU001" />
+        </div>
+        <div class="form-group">
+          <label>Full Name <span class="req">*</span></label>
+          <input type="text" id="fName" placeholder="Full name" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Class <span class="req">*</span></label>
+          <input type="text" id="fClass" placeholder="e.g. Class 5" />
+        </div>
+        <div class="form-group">
+          <label>Mobile</label>
+          <input type="text" id="fMobile" placeholder="01XXXXXXXXX" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Monthly Fee (৳) <span class="req">*</span></label>
+        <input type="number" id="fFee" placeholder="e.g. 1500" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeStudentModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveStudent()">
+        <i class="fas fa-save"></i> Save Student
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAYMENT MODAL ========== -->
+<div id="payModal" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Mark Payment</h3>
+      <button class="modal-close" onclick="closePayModal()"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="pay-student-info" id="payStudentInfo"></div>
+      <div class="form-group">
+        <label>Payment Month</label>
+        <input type="text" id="payModalMonth" readonly />
+      </div>
+      <div class="form-group">
+        <label>Payment Date</label>
+        <input type="date" id="payDate" />
+      </div>
+      <div class="form-group">
+        <label>Amount (৳)</label>
+        <input type="number" id="payAmount" />
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="payStatus">
+          <option value="Paid">Paid</option>
+          <option value="Unpaid">Unpaid</option>
+        </select>
+      </div>
+      <input type="hidden" id="payStudentRowId" />
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closePayModal()">Cancel</button>
+      <button class="btn-primary" onclick="savePayment()">
+        <i class="fas fa-check"></i> Save Payment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CONFIRM DELETE MODAL ========== -->
+<div id="confirmModal" class="modal-overlay hidden">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h3>Confirm Delete</h3>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete this student? This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-danger" onclick="confirmDelete()">
+        <i class="fas fa-trash"></i> Delete
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
